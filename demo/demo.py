@@ -14,8 +14,10 @@ from src.utils import IMAGE_EXTENSIONS, make_transforms, select_device, write_pr
 
 
 def predict_image(model, image_path: Path, transform, class_names: list[str], device, top_k: int):
+    # Convert to RGB and apply the same preprocessing used for validation.
     with Image.open(image_path) as source:
         image = transform(source.convert("RGB")).unsqueeze(0).to(device)
+    # Disable gradients for inference and rank the model scores.
     with torch.no_grad():
         probabilities = torch.softmax(model(image), dim=1)[0]
     values, indices = probabilities.topk(min(top_k, len(class_names)))
@@ -39,6 +41,7 @@ def main():
     checkpoint_path = Path(args.checkpoint)
     if not checkpoint_path.is_file():
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+    # Restore the trained weights and the class order stored in the checkpoint.
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     class_names = checkpoint["class_names"]
     device = select_device(args.cpu)
@@ -46,6 +49,7 @@ def main():
     model.load_state_dict(checkpoint["state_dict"])
     model.to(device).eval()
 
+    # Accept either a single image or all supported images in a directory.
     if image_path.is_file():
         image_paths = [image_path]
     elif image_path.is_dir():
@@ -64,6 +68,7 @@ def main():
         print(f"\n{path.name}")
         for result in results:
             print(f"  {result['rank']}. {result['class_name']}: {result['probability']:.1%}")
+    # Save one CSV row per image and predicted rank.
     write_prediction_csv(rows, args.output)
     print(f"\nSaved predictions to {args.output}")
     print("Species predictions are model estimates, not safety or edibility advice.")
