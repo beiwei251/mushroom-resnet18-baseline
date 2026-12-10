@@ -55,10 +55,6 @@ pip install -r requirements.txt
 
 The first training run downloads the standard ImageNet ResNet-18 initialization from TorchVision. Training can run on CPU, but a CUDA-enabled GPU is recommended for speed.
 
-### Google Colab
-
-For a guided Colab run, open `notebooks/train_baseline_colab.ipynb`. Before running its cells, upload both `mushroom-baseline-starter.zip` and your MO106 ZIP archive to a folder such as `My Drive/mushroom_project/`. The notebook mounts Drive, copies the archives to the Colab VM, extracts them, and trains the baseline. It asks you to set `DATA_DIR` to the extracted folder that directly contains the class/label folders.
-
 ## Reproduce the baseline
 
 Run from the repository root. Replace `/path/to/MO106` with the extracted dataset directory on your computer:
