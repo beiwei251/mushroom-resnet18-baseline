@@ -82,6 +82,8 @@ Using seed 42, the 29,100 images were stratified into 20,370 training, 4,365 val
 
 ## Demo
 
+[Open the demo in Google Colab](https://colab.research.google.com/github/beiwei251/mushroom-resnet18-baseline/blob/main/demo/demo.ipynb). In Colab, run the cells in order; they download the code and checkpoint and save the predictions as a CSV. A Google account and an internet connection may be needed.
+
 Download the trained baseline checkpoint from the link below and save it as `checkpoints/resnet18_frozen_best.pth`. The demo does not retrain the model. The included `demo/images/mushroom_photo.jpg` is a user-provided photograph with no verified species label. Its predictions are model estimates, not verified identification.
 
 ```bash
