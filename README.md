@@ -82,10 +82,10 @@ Using seed 42, the 29,100 images were stratified into 20,370 training, 4,365 val
 
 ## Demo
 
-Download the trained baseline checkpoint from the link below and save it as `checkpoints/resnet18_frozen_best.pth`. The demo does not retrain the model. The included `demo/images/synthetic_mushroom.png` is a synthetic illustration for checking the workflow, not an example from the dataset; its predictions are not meaningful species identification.
+Download the trained baseline checkpoint from the link below and save it as `checkpoints/resnet18_frozen_best.pth`. The demo does not retrain the model. The included `demo/images/mushroom_photo.jpg` is a user-provided photograph with no verified species label. Its predictions are model estimates, not verified identification.
 
 ```bash
-python -m demo.demo --image demo/images/synthetic_mushroom.png \
+python -m demo.demo --image demo/images/mushroom_photo.jpg \
   --checkpoint checkpoints/resnet18_frozen_best.pth
 ```
 
