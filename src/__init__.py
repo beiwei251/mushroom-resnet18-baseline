@@ -1,1 +1,1 @@
-
+"""Mushroom species classification project."""
