@@ -26,9 +26,11 @@ from src.utils import (
 
 
 def prepare_splits(data_dir: str, output_dir: str, seed: int = SEED) -> None:
+    # Discover images and assign a stable numeric label to each class.
     rows, class_names = collect_labeled_images(data_dir)
     labels = np.array([row["label"] for row in rows])
     all_indices = np.arange(len(rows))
+    # Split by class in two stages: 70% training, then 15% each for validation and test.
     train_idx, remainder_idx = train_test_split(
         all_indices, test_size=VALIDATION_RATIO + TEST_RATIO, random_state=seed, stratify=labels
     )
@@ -37,6 +39,7 @@ def prepare_splits(data_dir: str, output_dir: str, seed: int = SEED) -> None:
         stratify=labels[remainder_idx],
     )
 
+    # Save relative paths and the class order; the image files remain in place.
     destination = Path(output_dir)
     destination.mkdir(parents=True, exist_ok=True)
     for name, indices in (("train", train_idx), ("val", val_idx), ("test", test_idx)):
@@ -47,6 +50,7 @@ def prepare_splits(data_dir: str, output_dir: str, seed: int = SEED) -> None:
 
 
 def run_epoch(model, loader, criterion, device, optimizer=None, frozen_backbone=False):
+    # An optimizer indicates training; evaluation runs without gradient tracking.
     training = optimizer is not None
     model.train(training)
     if training and frozen_backbone:
@@ -63,6 +67,7 @@ def run_epoch(model, loader, criterion, device, optimizer=None, frozen_backbone=
                 optimizer.zero_grad(set_to_none=True)
             logits = model(images)
             loss = criterion(logits, labels)
+            # Only training batches update the model parameters.
             if training:
                 loss.backward()
                 optimizer.step()
@@ -82,6 +87,7 @@ def train(args) -> None:
     device = select_device(args.cpu)
     frozen = args.mode == "frozen"
 
+    # Apply augmentation only to training images, and preserve the held-out splits.
     train_data = MushroomCSVDataset(root, splits / "train.csv", make_transforms(True))
     val_data = MushroomCSVDataset(root, splits / "val.csv", make_transforms(False))
     test_data = MushroomCSVDataset(root, splits / "test.csv", make_transforms(False))
@@ -91,11 +97,13 @@ def train(args) -> None:
     val_loader = DataLoader(val_data, shuffle=False, **loader_args)
     test_loader = DataLoader(test_data, shuffle=False, **loader_args)
 
+    # The frozen mode trains only the classifier; fine-tuning trains the full model.
     model = create_model(len(classes), pretrained=not args.no_pretrained,
                          freeze_backbone=frozen).to(device)
     learning_rate = FROZEN_HEAD_LR if frozen else FINETUNE_LR
     if args.learning_rate is not None:
         learning_rate = args.learning_rate
+    # Pass only trainable parameters to the optimizer.
     trainable = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(trainable, lr=learning_rate, weight_decay=args.weight_decay)
     criterion = nn.CrossEntropyLoss()
@@ -114,6 +122,7 @@ def train(args) -> None:
         train_loss, _, _ = run_epoch(
             model, train_loader, criterion, device, optimizer, frozen_backbone=frozen
         )
+        # Use validation results to monitor training and choose a checkpoint.
         val_loss, y_true, y_pred = run_epoch(model, val_loader, criterion, device)
         val_metrics = save_evaluation(y_true, y_pred, classes, result_dir, "_val_current")
         row = {"epoch": epoch, "train_loss": train_loss, "val_loss": val_loss,
@@ -122,6 +131,7 @@ def train(args) -> None:
         print(f"Epoch {epoch:02d}/{args.epochs} | train loss {train_loss:.4f} | "
               f"val loss {val_loss:.4f} | val acc {val_metrics['accuracy']:.4f} | "
               f"val macro-F1 {val_metrics['macro_f1']:.4f}")
+        # Macro-F1 weights each class equally when selecting the best epoch.
         if val_metrics["macro_f1"] > best_macro_f1:
             best_macro_f1 = val_metrics["macro_f1"]
             torch.save({
@@ -138,6 +148,7 @@ def train(args) -> None:
     pd.DataFrame(history).to_csv(result_dir / f"{args.mode}_training_history.csv", index=False)
     print(f"Best checkpoint: {checkpoint_path}")
 
+    # Evaluate the validation-selected checkpoint once on the held-out test set.
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model.load_state_dict(checkpoint["state_dict"])
     _, y_true, y_pred = run_epoch(model, test_loader, criterion, device)
@@ -147,6 +158,7 @@ def train(args) -> None:
 
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
+    # Expose separate commands for creating splits and training the model.
     subparsers = parser.add_subparsers(dest="command", required=True)
     prep = subparsers.add_parser("prepare", help="Create reproducible stratified split CSV files")
     prep.add_argument("--data-dir", required=True, help="Folder containing one subfolder per class")
