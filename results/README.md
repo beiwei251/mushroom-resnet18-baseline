@@ -1,3 +1,5 @@
 # Results
 
-Training and demo outputs are generated here and are not committed to Git. Training writes validation/test metrics, per-class metrics, confusion matrices, and an epoch history CSV. The demo writes `demo_predictions.csv`.
+This repository includes the frozen baseline training history, test metrics, per-class metrics, and confusion matrix.
+
+New training and demo outputs are generated in this directory. The `.gitignore` rules exclude newly generated files by default; files already tracked in Git can still be updated. The demo writes `demo_predictions.csv`.
