@@ -1,1 +1,1 @@
-
+"""Runnable demo package."""
