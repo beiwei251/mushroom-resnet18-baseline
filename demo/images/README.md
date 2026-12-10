@@ -1,3 +1,5 @@
-# Demo image
+# Demo images
 
-`synthetic_mushroom.png` is a synthetic illustration created for testing the prediction pipeline. It is not a photograph or a labeled MO106 example, and its predicted species is not meaningful. You may provide your own mushroom photograph to the demo.
+`mushroom_photo.jpg` is a user-provided photograph with no verified species label. It is used to demonstrate the prediction pipeline. Predictions are model estimates and must not be used to determine whether a mushroom is safe to eat.
+
+`synthetic_mushroom.png` is a synthetic illustration included as an additional pipeline test.
