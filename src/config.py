@@ -10,7 +10,9 @@ TEST_RATIO = 0.15
 BATCH_SIZE = 32
 WEIGHT_DECAY = 1e-4
 # Data loading is usually the bottleneck on a fast GPU, so use up to 8 CPU workers.
-NUM_WORKERS = min(8, os.cpu_count() or 2)
+# On Windows every worker is a separate process that loads the CUDA libraries again;
+# 8 train + 8 validation workers ran out of page file on an RTX 5070 machine, 4 was as fast.
+NUM_WORKERS = 4 if os.name == "nt" else min(8, os.cpu_count() or 2)
 
 # Frozen baseline (same settings as the original run).
 EPOCHS = 15

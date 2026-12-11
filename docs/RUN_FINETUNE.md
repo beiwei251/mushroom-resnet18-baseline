@@ -105,6 +105,13 @@ python -m src.main compare --runs frozen finetune
 
 输出在 `results/comparison/comparison.md`。
 
+然后生成报告用图（`results/figures/`）和 Grad-CAM 示例：
+
+```bash
+python -m src.plots --data-dir "$DATA"
+python -m src.gradcam --data-dir "$DATA"
+```
+
 ## 8. 需要交回的结果
 
 把下面的文件发回来（或 `git add -f` 后提交到 `fine-tune` 分支）：
@@ -122,7 +129,7 @@ checkpoint（`checkpoints/resnet18_finetune_best.pth`，约 45MB）不要提交�
 
 ## 常见问题
 
-- **每个 epoch 很慢（超过 2 分钟）：** 多半是数据加载慢。把数据放到 SSD，试 `--num-workers 8` 或 `--num-workers 12`。Windows 上如果 worker 报错，试 `--num-workers 4`。
+- **每个 epoch 很慢（超过 2 分钟）：** 多半是数据加载慢。把数据放到 SSD，试 `--num-workers 8` 或 `--num-workers 12`。Windows 上默认已经是 4 个 worker；如果报 WinError 1455（页面文件太小），再调小 `--num-workers` 或调大页面文件。
 - **显存不足：** 加 `--batch-size 32`。
 - **loss 变成 nan：** 加 `--no-amp` 重跑并在群里说一声。
 - **不要加 `--no-pretrained`**，那会从头训练，不是我们要的实验。

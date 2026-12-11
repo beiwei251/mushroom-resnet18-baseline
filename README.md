@@ -95,6 +95,10 @@ python -m src.main evaluate --data-dir /path/to/MO106 \
 
 # 4. Side-by-side comparison
 python -m src.main compare --runs frozen finetune
+
+# 5. Report figures (results/figures/) and Grad-CAM examples (needs both checkpoints)
+python -m src.plots --data-dir /path/to/MO106
+python -m src.gradcam --data-dir /path/to/MO106
 ```
 
 Step 2 evaluates the best checkpoint on the test set automatically. Each evaluation (steps 2 and 3) writes to `results/`:
@@ -107,11 +111,28 @@ Step 2 evaluates the best checkpoint on the test set automatically. Each evaluat
 
 Step 4 writes `results/comparison/`: `comparison.md` (metrics table, the baseline's 10 most-confused pairs with the fine-tuned counts, largest per-class F1 gains/drops) plus CSVs. `results/` is git-ignored, so use `git add -f` for the files you want to keep.
 
-Useful options: `--epochs`, `--batch-size`, `--num-workers` (default up to 8), `--warmup-epochs`, `--label-smoothing`, `--head-lr-multiplier`, `--no-amp`, `--run-name`. Do not compare models trained on different test splits.
+Step 5 writes `results/figures/`: test metrics bars, training curves, coverage vs accuracy, top-10 confused pairs, per-species F1, the LR sweep, the fine-tuned model's most confident errors, both confusion matrices, and `gradcam_examples.png` (layer4 Grad-CAM for images the frozen model gets wrong and the fine-tuned model gets right; `--n` sets how many).
+
+Useful options: `--epochs`, `--batch-size`, `--num-workers` (default up to 8, 4 on Windows), `--warmup-epochs`, `--label-smoothing`, `--head-lr-multiplier`, `--no-amp`, `--run-name`. Do not compare models trained on different test splits.
 
 ## Baseline results
 
-Using seed 42, the 29,100 images were stratified into 20,370 training, 4,365 validation and 4,365 test images. The best validation macro-F1 was 0.5765 at epoch 12. On the held-out test set, accuracy was 0.5929, macro-F1 was 0.5838 and weighted F1 was 0.5924. These results describe the frozen baseline; fine-tuning was not run.
+Using seed 42, the 29,100 images were stratified into 20,370 training, 4,365 validation and 4,365 test images. The best validation macro-F1 was 0.5765 at epoch 12. On the held-out test set, accuracy was 0.5929, macro-F1 was 0.5838 and weighted F1 was 0.5924. Re-evaluating the released checkpoint with the current code gives the same accuracy (0.5929; macro-F1 0.5839, weighted F1 0.5927).
+
+## Fine-tuning results
+
+The learning-rate sweep (8 epochs each, validation macro-F1) gave 0.7021 for 3e-5, 0.7546 for 1e-4, 0.7708 for 3e-4 and 0.7618 for 1e-3, so the full run used a backbone LR of 3e-4 for 25 epochs. Training took 20.5 minutes on an RTX 5070 (about 48 s per epoch); the best validation macro-F1 was 0.8058 at the last epoch. Test results on the same split:
+
+| Test set | Frozen baseline | Fine-tuned |
+| --- | --- | --- |
+| Accuracy | 0.5929 | 0.7973 |
+| Top-5 accuracy | 0.8625 | 0.9400 |
+| Macro-F1 | 0.5839 | 0.7850 |
+| Weighted F1 | 0.5927 | 0.7956 |
+| Unsure: images answered | 36.2% | 81.7% |
+| Unsure: accuracy on answered | 88.8% | 89.5% |
+
+Every one of the 106 species has a higher test F1 after fine-tuning. The hardest pair is still *Pleurotus ostreatus* vs *P. pulmonarius*. Full tables are in `results/comparison/comparison.md` and the figures in `results/figures/`.
 
 ## Demo
 
