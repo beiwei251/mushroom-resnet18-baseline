@@ -1,0 +1,11 @@
+true_species,predicted_as,count,share_of_true_class,same_genus
+Pleurotus ostreatus,Pleurotus pulmonarius,19,0.422,True
+Amanita flavoconia,Amanita augusta,10,0.208,True
+Amanita phalloides,Amanita augusta,9,0.188,True
+Cerioporus squamosus,Agaricus augustus,8,0.092,False
+Trichaptum biforme,Trametes betulina,7,0.175,False
+Fomitopsis mounceae,Ischnoderma resinosum,7,0.175,False
+Trametes betulina,Stereum ostrea,6,0.136,False
+Amanita calyptroderma,Amanita augusta,6,0.122,True
+Panaeolus cinctulus,Panaeolina foenisecii,5,0.238,False
+Flammulina velutipes,Mycena leaiana,5,0.116,False
