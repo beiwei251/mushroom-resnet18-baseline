@@ -168,7 +168,9 @@ The exact labels and probabilities depend on the input image and the trained che
 
 ## Trained model
 
-**Download:** [Download the trained checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v1.0.0/resnet18_frozen_best.pth) (42.92 MB). Save it to `checkpoints/resnet18_frozen_best.pth`.
+**Frozen baseline:** [Download the trained checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v1.0.0/resnet18_frozen_best.pth) (42.92 MB). Save it to `checkpoints/resnet18_frozen_best.pth`.
+
+**Fine-tuned model:** [Download the fine-tuned checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.0.0/resnet18_finetune_best.pth) (42.92 MB, [release v2.0.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/tag/v2.0.0)). Save it to `checkpoints/resnet18_finetune_best.pth` and pass it to the demo with `--checkpoint`. It also stores the "Unsure" threshold, so the demo prints "Unsure" for low-confidence photos.
 
 The checkpoint contains the model weights, ordered class labels, input size, training mode, and selected validation score. Load it with the supplied demo rather than constructing the network manually.
 
