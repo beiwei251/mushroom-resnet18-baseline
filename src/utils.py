@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from torch.utils.data import Dataset
 from torchvision import transforms
@@ -29,6 +29,19 @@ def set_seed(seed: int) -> None:
         torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
+
+
+def seed_worker(worker_id: int) -> None:
+    """Give each DataLoader worker a reproducible NumPy/random seed for augmentation."""
+    worker_seed = torch.initial_seed() % 2**32
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
+
+
+def load_rgb_image(path: str | Path) -> Image.Image:
+    """Open an image, apply its EXIF rotation (phone photos), and convert to RGB."""
+    with Image.open(path) as source:
+        return ImageOps.exif_transpose(source).convert("RGB")
 
 
 def select_device(force_cpu: bool = False) -> torch.device:
@@ -72,8 +85,7 @@ class MushroomCSVDataset(Dataset):
     def __getitem__(self, index: int):
         row = self.rows.iloc[index]
         image_path = self.root / str(row["path"])
-        with Image.open(image_path) as source:
-            image = source.convert("RGB")
+        image = load_rgb_image(image_path)
         if self.transform:
             image = self.transform(image)
         return image, int(row["label"])
@@ -107,20 +119,37 @@ def collect_labeled_images(data_dir: str | Path) -> tuple[list[dict[str, Any]], 
     return rows, class_names
 
 
+def top_k_accuracy(y_true: np.ndarray, probabilities: np.ndarray, k: int = 5) -> float:
+    """Fraction of images whose true class is among the k most probable classes."""
+    k = min(k, probabilities.shape[1])
+    top_k = np.argsort(-probabilities, axis=1)[:, :k]
+    return float((top_k == np.asarray(y_true)[:, None]).any(axis=1).mean())
+
+
+def compute_metrics(y_true, probabilities: np.ndarray) -> dict[str, float]:
+    y_true = np.asarray(y_true)
+    y_pred = probabilities.argmax(axis=1)
+    return {
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "top5_accuracy": top_k_accuracy(y_true, probabilities, 5),
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
+    }
+
+
 def save_evaluation(
-    y_true: list[int],
-    y_pred: list[int],
+    y_true,
+    probabilities: np.ndarray,
     class_names: list[str],
     output_dir: str | Path,
     split_name: str,
 ) -> dict[str, float]:
+    """Save metrics, per-class report, confusion matrix and raw probabilities for one split."""
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    metrics = {
-        "accuracy": float(accuracy_score(y_true, y_pred)),
-        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
-        "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
-    }
+    y_true = np.asarray(y_true)
+    y_pred = probabilities.argmax(axis=1)
+    metrics = compute_metrics(y_true, probabilities)
     report = classification_report(
         y_true, y_pred, labels=list(range(len(class_names))),
         target_names=class_names, output_dict=True, zero_division=0,
@@ -130,6 +159,9 @@ def save_evaluation(
         confusion_matrix(y_true, y_pred, labels=list(range(len(class_names)))),
         index=class_names, columns=class_names,
     ).to_csv(output / f"{split_name}_confusion_matrix.csv")
+    # Raw probabilities allow later analysis (unsure threshold, top-k) without re-running the model.
+    np.savez_compressed(output / f"{split_name}_probabilities.npz",
+                        labels=y_true, probabilities=probabilities.astype(np.float32))
     with (output / f"{split_name}_metrics.json").open("w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
     return metrics

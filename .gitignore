@@ -2,9 +2,11 @@ __pycache__/
 *.py[cod]
 .venv/
 data/raw/**
-data/splits/*.csv
 checkpoints/*.pth
+checkpoints/sweep/
 results/*
 !data/README.md
 !checkpoints/README.md
 !results/README.md
+# data/splits/*.csv is no longer ignored: the split manifests are small path lists,
+# so commit them and everyone trains and tests on exactly the same images.

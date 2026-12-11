@@ -6,17 +6,17 @@ import argparse
 from pathlib import Path
 
 import torch
-from PIL import Image
 
 from src.config import IMAGE_SIZE
 from src.model import create_model
-from src.utils import IMAGE_EXTENSIONS, make_transforms, select_device, write_prediction_csv
+from src.utils import (
+    IMAGE_EXTENSIONS, load_rgb_image, make_transforms, select_device, write_prediction_csv,
+)
 
 
 def predict_image(model, image_path: Path, transform, class_names: list[str], device, top_k: int):
     # Convert to RGB and apply the same preprocessing used for validation.
-    with Image.open(image_path) as source:
-        image = transform(source.convert("RGB")).unsqueeze(0).to(device)
+    image = transform(load_rgb_image(image_path)).unsqueeze(0).to(device)
     # Disable gradients for inference and rank the model scores.
     with torch.no_grad():
         probabilities = torch.softmax(model(image), dim=1)[0]
@@ -35,6 +35,9 @@ def main():
     parser.add_argument("--output", default="results/demo_predictions.csv")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--cpu", action="store_true")
+    parser.add_argument("--unsure-threshold", type=float, default=None,
+                        help="Say 'Unsure' when the top-1 probability is below this. Default: the "
+                             "threshold stored in the checkpoint by `src.main evaluate`, if any.")
     args = parser.parse_args()
 
     image_path = Path(args.image).expanduser().resolve()
@@ -60,12 +63,21 @@ def main():
     if not image_paths:
         raise ValueError(f"No supported images found in {image_path}")
 
+    threshold = args.unsure_threshold
+    if threshold is None:
+        threshold = checkpoint.get("unsure_threshold")
+    if threshold is not None:
+        print(f"Unsure threshold: {threshold:.2f}")
+
     transform = make_transforms(False, int(checkpoint.get("image_size", IMAGE_SIZE)))
     rows = []
     for path in image_paths:
         results = predict_image(model, path, transform, class_names, device, args.top_k)
         rows.extend(results)
         print(f"\n{path.name}")
+        if threshold is not None and results[0]["probability"] < threshold:
+            print(f"  Unsure: top-1 confidence {results[0]['probability']:.1%} is below "
+                  f"{threshold:.1%}. Likely candidates:")
         for result in results:
             print(f"  {result['rank']}. {result['class_name']}: {result['probability']:.1%}")
     # Save one CSV row per image and predicted rank.
