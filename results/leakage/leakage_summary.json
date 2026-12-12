@@ -1,0 +1,67 @@
+{
+  "n_test": 4365,
+  "cos_threshold": 0.9,
+  "hash_threshold": 5,
+  "max_cos_percentiles": {
+    "50": 0.8596,
+    "90": 0.905,
+    "95": 0.9221,
+    "99": 0.963,
+    "99.9": 1.0
+  },
+  "count_cos_ge_0.90": 536,
+  "count_cos_ge_0.95": 76,
+  "count_hash_le_5": 55,
+  "count_hash_le_10": 759,
+  "likely_leaked": 556,
+  "likely_leaked_nearest_same_class": 481,
+  "runs": {
+    "frozen": {
+      "all": {
+        "n": 4365,
+        "accuracy": 0.5929,
+        "top5_accuracy": 0.8625,
+        "macro_f1": 0.5839
+      },
+      "clean": {
+        "n": 3809,
+        "accuracy": 0.5734,
+        "top5_accuracy": 0.8527,
+        "macro_f1": 0.5649
+      },
+      "leaked": {
+        "n": 556,
+        "accuracy": 0.7266,
+        "top5_accuracy": 0.9299,
+        "macro_f1": 0.6528
+      }
+    },
+    "finetune": {
+      "all": {
+        "n": 4365,
+        "accuracy": 0.7973,
+        "top5_accuracy": 0.94,
+        "macro_f1": 0.785
+      },
+      "clean": {
+        "n": 3809,
+        "accuracy": 0.7755,
+        "top5_accuracy": 0.9325,
+        "macro_f1": 0.7618
+      },
+      "leaked": {
+        "n": 556,
+        "accuracy": 0.946,
+        "top5_accuracy": 0.991,
+        "macro_f1": 0.9237
+      }
+    }
+  },
+  "classes_most_leaked": {
+    "Psilocybe pelliculosa": 0.455,
+    "Artomyces pyxidatus": 0.453,
+    "Hericium coralloides": 0.302,
+    "Hericium erinaceus": 0.3,
+    "Stropharia ambigua": 0.295
+  }
+}

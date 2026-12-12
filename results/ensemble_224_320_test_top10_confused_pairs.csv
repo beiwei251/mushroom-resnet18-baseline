@@ -1,0 +1,11 @@
+true_species,predicted_as,count,share_of_true_class,same_genus
+Pleurotus pulmonarius,Pleurotus ostreatus,12,0.255,True
+Pleurotus ostreatus,Pleurotus pulmonarius,11,0.244,True
+Fomitopsis mounceae,Ganoderma applanatum,7,0.175,False
+Agaricus augustus,Agaricus xanthodermus,5,0.098,True
+Daedaleopsis confragosa,Trametes gibbosa,5,0.125,False
+Panaeolus papilionaceus,Panaeolus cinctulus,5,0.152,True
+Trametes versicolor,Trametes betulina,5,0.132,True
+Amanita persicina,Amanita muscaria,5,0.128,True
+Lycoperdon pyriforme,Lycoperdon perlatum,4,0.089,True
+Amanita calyptroderma,Tricholoma murrillianum,4,0.082,False

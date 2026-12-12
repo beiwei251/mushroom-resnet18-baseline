@@ -1,0 +1,11 @@
+true_species,predicted_as,count,share_of_true_class,same_genus
+Pleurotus ostreatus,Pleurotus pulmonarius,17,0.378,True
+Amanita flavoconia,Amanita augusta,11,0.229,True
+Cerioporus squamosus,Agaricus augustus,9,0.103,False
+Amanita calyptroderma,Amanita augusta,8,0.163,True
+Tylopilus rubrobrunneus,Tylopilus felleus,8,0.182,True
+Trichaptum biforme,Trametes betulina,7,0.175,False
+Agaricus xanthodermus,Leucoagaricus leucothites,7,0.156,False
+Flammulina velutipes,Mycena leaiana,7,0.163,False
+Amanita persicina,Amanita augusta,6,0.154,True
+Fomitopsis mounceae,Ischnoderma resinosum,6,0.15,False
