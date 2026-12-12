@@ -42,23 +42,28 @@ def _load_probs(results: Path, run: str):
     return data["probabilities"], data["labels"]
 
 
-def metrics_bar(results: Path, out: Path):
+def metrics_bar(results: Path, out: Path, extra: tuple[str, str] | None = None):
+    """Grouped bars; `extra` = (run name, legend label) adds a third run, e.g. the final model."""
+    runs, colors = dict(RUNS), dict(COLORS)
+    if extra:
+        runs[extra[0]], colors[extra[0]] = extra[1], "#163d7a"
     keys = [("accuracy", "Accuracy"), ("top5_accuracy", "Top-5 accuracy"),
             ("macro_f1", "Macro-F1"), ("weighted_f1", "Weighted-F1")]
-    metrics = {r: _json(results / f"{r}_test_metrics.json") for r in RUNS}
-    fig, ax = plt.subplots(figsize=(8, 4.2))
-    x, width = np.arange(len(keys)), 0.36
-    for i, run in enumerate(RUNS):
+    metrics = {r: _json(results / f"{r}_test_metrics.json") for r in runs}
+    fig, ax = plt.subplots(figsize=(8 if len(runs) == 2 else 9, 4.2))
+    x, width = np.arange(len(keys)), 0.72 / len(runs)
+    for i, run in enumerate(runs):
         vals = [metrics[run][k] for k, _ in keys]
-        bars = ax.bar(x + (i - 0.5) * (width + 0.02), vals, width, color=COLORS[run], label=RUNS[run])
+        offset = (i - (len(runs) - 1) / 2) * (width + 0.02)
+        bars = ax.bar(x + offset, vals, width, color=colors[run], label=runs[run])
         for bar, v in zip(bars, vals):
             ax.text(bar.get_x() + bar.get_width() / 2, v + 0.012, f"{v:.3f}", ha="center", fontsize=8.5, color=INK)
     ax.set_xticks(x, [label for _, label in keys])
-    ax.set_ylim(0, 1.08)
+    ax.set_ylim(0, 1.08 if len(runs) == 2 else 1.16)
     ax.grid(axis="x", visible=False)
     ax.set_ylabel("Test score")
     ax.set_title("Test-set metrics")
-    ax.legend(loc="upper left", ncol=2)
+    ax.legend(loc="upper left", ncol=len(runs))
     fig.savefig(out / "metrics_bar.png")
     plt.close(fig)
 
@@ -214,6 +219,8 @@ def main():
     parser.add_argument("--results-dir", default="results")
     parser.add_argument("--data-dir", required=True)
     parser.add_argument("--splits-dir", default="data/splits")
+    parser.add_argument("--final-run", default=None, help="Extra run shown in metrics_bar.png")
+    parser.add_argument("--final-label", default="Final model")
     args = parser.parse_args()
 
     results = Path(args.results_dir)
@@ -221,7 +228,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     frozen_history = pd.read_csv(results / "frozen_training_history.csv")
-    metrics_bar(results, out)
+    metrics_bar(results, out, (args.final_run, args.final_label) if args.final_run else None)
     training_curves(results, out)
     confused_pairs(results, out)
     per_class_scatter(results, out)

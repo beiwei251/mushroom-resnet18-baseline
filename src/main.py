@@ -84,8 +84,11 @@ def warmup_cosine(total_steps: int, warmup_steps: int):
 
 
 def run_epoch(model, loader, criterion, device, optimizer=None, scheduler=None, scaler=None,
-              frozen_backbone=False, use_amp=False):
-    """One pass over `loader`. Returns mean loss, labels and softmax probabilities."""
+              frozen_backbone=False, use_amp=False, tta=False):
+    """One pass over `loader`. Returns mean loss, labels and softmax probabilities.
+
+    With tta=True (evaluation only) the softmax of each image and its horizontal flip is averaged.
+    """
     training = optimizer is not None
     model.train(training)
     if training and frozen_backbone:
@@ -114,7 +117,12 @@ def run_epoch(model, loader, criterion, device, optimizer=None, scheduler=None, 
             total += labels.size(0)
             all_labels.append(labels.cpu())
             if not training:
-                all_probs.append(torch.softmax(logits.float(), dim=1).cpu())
+                probs = torch.softmax(logits.float(), dim=1)
+                if tta:
+                    with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+                        flipped = model(torch.flip(images, dims=[3]))
+                    probs = (probs + torch.softmax(flipped.float(), dim=1)) / 2
+                all_probs.append(probs.cpu())
     labels_np = torch.cat(all_labels).numpy()
     probs_np = torch.cat(all_probs).numpy() if all_probs else None
     return total_loss / max(total, 1), labels_np, probs_np
@@ -154,8 +162,9 @@ def train(args) -> dict:
     use_amp = device.type == "cuda" and not args.no_amp
 
     # Augmentation only on training images; validation/test use the fixed resize + center crop.
-    train_data = MushroomCSVDataset(root, splits / "train.csv", make_transforms(True))
-    val_data = MushroomCSVDataset(root, splits / "val.csv", make_transforms(False))
+    train_data = MushroomCSVDataset(root, splits / "train.csv",
+                                    make_transforms(True, args.image_size, args.augment))
+    val_data = MushroomCSVDataset(root, splits / "val.csv", make_transforms(False, args.image_size))
     train_loader = make_loader(train_data, args, device, shuffle=True)  # new random order each epoch
     val_loader = make_loader(val_data, args, device, shuffle=False)
 
@@ -190,7 +199,7 @@ def train(args) -> dict:
     checkpoint_path = checkpoint_dir / f"resnet18_{run_name}_best.pth"
     config = {k: v for k, v in vars(args).items() if k != "func"}
     config.update({"run_name": run_name, "git_commit": git_commit(), "device": str(device),
-                   "amp": use_amp, "num_classes": len(classes), "image_size": IMAGE_SIZE})
+                   "amp": use_amp, "num_classes": len(classes)})
     (result_dir / f"{run_name}_config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
 
     print(f"Device: {device}; mode: {args.mode}; run: {run_name}; AMP: {use_amp}; classes: {len(classes)}")
@@ -226,7 +235,8 @@ def train(args) -> dict:
             torch.save({
                 "state_dict": model.state_dict(),
                 "class_names": classes,
-                "image_size": IMAGE_SIZE,
+                "image_size": args.image_size,
+                "augment": args.augment,
                 "mode": args.mode,
                 "run_name": run_name,
                 "seed": args.seed,
@@ -279,7 +289,8 @@ def evaluate_checkpoint(checkpoint_path, data_dir, splits_dir, results_dir, run_
     for split in ("val", "test"):
         dataset = MushroomCSVDataset(root, splits / f"{split}.csv", transform)
         loader = make_loader(dataset, args, device, shuffle=False)
-        _, labels, probs = run_epoch(model, loader, criterion, device, use_amp=use_amp)
+        _, labels, probs = run_epoch(model, loader, criterion, device, use_amp=use_amp,
+                                     tta=getattr(args, "tta", False))
         metrics = save_evaluation(labels, probs, classes, results_dir, f"{run_name}_{split}")
         print(f"{run_name} {split}: " + ", ".join(f"{k} {v:.4f}" for k, v in metrics.items()))
         if split == "test":
@@ -365,6 +376,10 @@ def add_training(parser) -> None:
                         help=f"Default 0 (frozen) / {LABEL_SMOOTHING} (finetune)")
     parser.add_argument("--no-pretrained", action="store_true", help="Initialize from random weights")
     parser.add_argument("--run-name", default=None, help="Prefix for result files (default: the mode)")
+    parser.add_argument("--image-size", type=int, default=IMAGE_SIZE,
+                        help="Crop size for training and evaluation (stored in the checkpoint)")
+    parser.add_argument("--augment", choices=("basic", "trivial"), default="basic",
+                        help="basic = crop/flip/rotate; trivial = basic + TrivialAugmentWide")
 
 
 def build_parser():
@@ -388,6 +403,8 @@ def build_parser():
     add_common(ev, training=False)
     ev.add_argument("--checkpoint", required=True)
     ev.add_argument("--run-name", required=True, help="Prefix for result files, e.g. frozen or finetune")
+    ev.add_argument("--tta", action="store_true",
+                    help="Average predictions of the center crop and its horizontal flip")
 
     cmp_ = subparsers.add_parser("compare", help="Compare evaluated runs (first = baseline)")
     cmp_.add_argument("--results-dir", default="results")

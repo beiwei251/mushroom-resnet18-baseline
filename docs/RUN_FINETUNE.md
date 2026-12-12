@@ -112,6 +112,33 @@ python -m src.plots --data-dir "$DATA"
 python -m src.gradcam --data-dir "$DATA"
 ```
 
+## 7b. 后续实验：320 分辨率、TTA、集成、重复图检查
+
+```bash
+# 320 分辨率微调，其他设置不变（5070 上约 97 秒一轮，共约 41 分钟）
+python -m src.main train --data-dir "$DATA" --mode finetune --learning-rate 3e-4 \
+  --image-size 320 --run-name finetune_320 --num-workers 4
+
+# TTA（原图和水平翻转取平均）。evaluate 会把 Unsure 阈值写回 checkpoint，所以先复制一份
+cp checkpoints/resnet18_finetune_best.pth checkpoints/resnet18_finetune_tta_eval.pth
+python -m src.main evaluate --data-dir "$DATA" --tta \
+  --checkpoint checkpoints/resnet18_finetune_tta_eval.pth --run-name finetune_tta
+cp checkpoints/resnet18_finetune_320_best.pth checkpoints/resnet18_finetune_320_tta_eval.pth
+python -m src.main evaluate --data-dir "$DATA" --tta \
+  --checkpoint checkpoints/resnet18_finetune_320_tta_eval.pth --run-name finetune_320_tta
+
+# 两个模型的概率取平均（只读已保存的 .npz，不需要 GPU）
+python -m src.ensemble --runs finetune_tta finetune_320_tta --run-name ensemble_224_320_tta
+
+# 测试集和训练集的近似重复图检查，并在去掉重复图的"干净子集"上重新算指标
+python -m src.leakage --data-dir "$DATA"
+
+# 指标柱状图加上最终模型
+python -m src.plots --data-dir "$DATA" --final-run finetune_320_tta --final-label "Fine-tuned 320 + TTA"
+```
+
+`--augment trivial` 会额外改颜色和对比度，蘑菇分类很依赖颜色，所以最终结果没有用它。
+
 ## 8. 需要交回的结果
 
 把下面的文件发回来（或 `git add -f` 后提交到 `fine-tune` 分支）：

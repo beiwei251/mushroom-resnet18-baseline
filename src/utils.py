@@ -54,17 +54,22 @@ def select_device(force_cpu: bool = False) -> torch.device:
     return torch.device("cpu")
 
 
-def make_transforms(training: bool, image_size: int = IMAGE_SIZE):
+def make_transforms(training: bool, image_size: int = IMAGE_SIZE, augment: str = "basic"):
     if training:
-        return transforms.Compose([
+        steps = [
             transforms.RandomResizedCrop(image_size, scale=(0.75, 1.0)),
             transforms.RandomHorizontalFlip(),
             transforms.RandomRotation(15),
+        ]
+        if augment == "trivial":
+            steps.append(transforms.TrivialAugmentWide())
+        return transforms.Compose(steps + [
             transforms.ToTensor(),
             transforms.Normalize(IMAGE_MEAN, IMAGE_STD),
         ])
+    # Same resize/crop ratio as the usual 256 -> 224.
     return transforms.Compose([
-        transforms.Resize(256),
+        transforms.Resize(round(image_size * 256 / 224)),
         transforms.CenterCrop(image_size),
         transforms.ToTensor(),
         transforms.Normalize(IMAGE_MEAN, IMAGE_STD),
