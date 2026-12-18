@@ -1,0 +1,16 @@
+{
+  "target_validation_accuracy": 0.9,
+  "threshold_chosen_on_validation": 0.21184387803077698,
+  "validation": {
+    "threshold": 0.21184387803077698,
+    "coverage": 0.841008018327606,
+    "unsure_rate": 0.15899198167239403,
+    "answered_accuracy": 0.9000272405339145
+  },
+  "test": {
+    "threshold": 0.21184387803077698,
+    "coverage": 0.827262313860252,
+    "unsure_rate": 0.17273768613974805,
+    "answered_accuracy": 0.8944890612018831
+  }
+}

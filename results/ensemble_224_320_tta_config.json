@@ -1,0 +1,6 @@
+{
+  "ensemble_of": [
+    "finetune_tta",
+    "finetune_320_tta"
+  ]
+}

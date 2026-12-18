@@ -1,0 +1,5 @@
+run_name,learning_rate,best_val_macro_f1,best_epoch,train_minutes,checkpoint
+sweep_lr0.0003,0.0003,0.7708311741500135,7,7.349071645736695,checkpoints\sweep\resnet18_sweep_lr0.0003_best.pth
+sweep_lr0.001,0.001,0.7618038176480983,8,7.367119506994883,checkpoints\sweep\resnet18_sweep_lr0.001_best.pth
+sweep_lr0.0001,0.0001,0.7546192214522367,6,7.351910547415415,checkpoints\sweep\resnet18_sweep_lr0.0001_best.pth
+sweep_lr3e-05,3e-05,0.7020926528293144,8,7.630642807483673,checkpoints\sweep\resnet18_sweep_lr3e-05_best.pth

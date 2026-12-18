@@ -1,0 +1,11 @@
+true_species,predicted_as,count,share_of_true_class,same_genus
+Pleurotus pulmonarius,Pleurotus ostreatus,11,0.234,True
+Pleurotus ostreatus,Pleurotus pulmonarius,9,0.2,True
+Agaricus augustus,Agaricus xanthodermus,8,0.157,True
+Fomitopsis mounceae,Ganoderma applanatum,7,0.175,False
+Panaeolus papilionaceus,Panaeolus cinctulus,4,0.121,True
+Ganoderma oregonense,Ganoderma tsugae,4,0.108,True
+Chlorophyllum molybdites,Chlorophyllum brunneum,4,0.114,True
+Panaeolus cinctulus,Panaeolina foenisecii,4,0.19,False
+Hygrophoropsis aurantiaca,Tapinella atrotomentosa,3,0.064,False
+Gloeophyllum sepiarium,Phaeolus schweinitzii,3,0.075,False

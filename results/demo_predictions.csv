@@ -1,0 +1,11 @@
+image,rank,class_name,probability
+demo/images/mushroom_photo.jpg,1,Tricholoma murrillianum,0.45078954100608826
+demo/images/mushroom_photo.jpg,2,Amanita phalloides,0.0870521292090416
+demo/images/mushroom_photo.jpg,3,Amanita calyptroderma,0.0727100595831871
+demo/images/mushroom_photo.jpg,4,Boletus rex-veris,0.024690259248018265
+demo/images/mushroom_photo.jpg,5,Amanita velosa,0.02007225714623928
+demo/images/synthetic_mushroom.png,1,Panaeolus papilionaceus,0.04925240948796272
+demo/images/synthetic_mushroom.png,2,Tapinella atrotomentosa,0.044707126915454865
+demo/images/synthetic_mushroom.png,3,Psilocybe cubensis,0.04447360336780548
+demo/images/synthetic_mushroom.png,4,Entoloma abortivum,0.03661147877573967
+demo/images/synthetic_mushroom.png,5,Crucibulum laeve,0.03407389298081398
