@@ -87,7 +87,7 @@ python -m src.main train --data-dir /path/to/MO106 --splits-dir data/splits \
 
 The split is stratified by class: 70% train, 15% validation, and 15% held-out test. The split manifests are generated from the original image paths; images are not duplicated. In the baseline, ResNet-18 starts from ImageNet weights, all backbone parameters and BatchNorm running statistics stay fixed, and only the final fully connected layer is optimized. Training uses 224×224 inputs, random resized crop / horizontal flip / rotation for training augmentation, ImageNet normalization, cross-entropy loss, AdamW, learning rate 0.001, weight decay 0.0001, and random seed 42. The best checkpoint is selected by validation macro-F1. These settings can be changed through command-line options and `src/config.py`.
 
-## Fine-tuning (branch `fine-tune`)
+## Fine-tuning
 
 Fine-tuning starts from the same ImageNet-pretrained ResNet-18 as the baseline (transfer learning, not training from scratch), replaces the last layer with a 106-class layer, and then updates the whole network. It reuses the exact same split, so it is directly comparable with the frozen baseline.
 

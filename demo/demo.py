@@ -14,6 +14,14 @@ from src.utils import (
 )
 
 
+def display_path(path: Path) -> str:
+    # Relative to the current folder when possible, so the CSV does not contain local user paths.
+    try:
+        return path.relative_to(Path.cwd()).as_posix()
+    except ValueError:
+        return path.name
+
+
 def predict_image(model, image_path: Path, transform, class_names: list[str], device, top_k: int):
     # Convert to RGB and apply the same preprocessing used for validation.
     image = transform(load_rgb_image(image_path)).unsqueeze(0).to(device)
@@ -22,7 +30,7 @@ def predict_image(model, image_path: Path, transform, class_names: list[str], de
         probabilities = torch.softmax(model(image), dim=1)[0]
     values, indices = probabilities.topk(min(top_k, len(class_names)))
     return [
-        {"image": str(image_path), "rank": rank,
+        {"image": display_path(image_path), "rank": rank,
          "class_name": class_names[int(index)], "probability": float(value)}
         for rank, (value, index) in enumerate(zip(values.cpu(), indices.cpu()), start=1)
     ]
