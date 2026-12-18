@@ -31,7 +31,7 @@ def predict_image(model, image_path: Path, transform, class_names: list[str], de
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True, help="Image file or folder of images")
-    parser.add_argument("--checkpoint", default="checkpoints/resnet18_frozen_best.pth")
+    parser.add_argument("--checkpoint", default="checkpoints/resnet18_finetune_320_best.pth")
     parser.add_argument("--output", default="results/demo_predictions.csv")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--cpu", action="store_true")

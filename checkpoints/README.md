@@ -1,6 +1,11 @@
-
 # Model checkpoints
 
-Download the [trained frozen ResNet-18 checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v1.0.0/resnet18_frozen_best.pth) and save it in this directory as `resnet18_frozen_best.pth`.
+Download the checkpoints from the GitHub releases and save them in this directory:
 
-The demo loads this path by default. The checkpoint was selected at epoch 12 using validation macro-F1 and includes the model weights and class labels.
+| File | Model | Release |
+| --- | --- | --- |
+| `resnet18_finetune_320_best.pth` | Final model: full fine-tuning, 320 px (demo default) | [v2.1.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.1.0/resnet18_finetune_320_best.pth) |
+| `resnet18_finetune_best.pth` | Full fine-tuning, 224 px | [v2.0.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.0.0/resnet18_finetune_best.pth) |
+| `resnet18_frozen_best.pth` | Frozen baseline, 224 px | [v1.0.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v1.0.0/resnet18_frozen_best.pth) |
+
+Each checkpoint contains the model weights, the class labels and the input size; the fine-tuned ones also store the "Unsure" threshold. Each was selected by validation macro-F1.

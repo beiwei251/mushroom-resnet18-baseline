@@ -1,10 +1,18 @@
 # Mushroom Species Recognition with Transfer Learning
 
-This project uses transfer learning to classify mushroom photographs into 106 species in the MO106 dataset. We compare two ways of adapting an ImageNet-pretrained ResNet-18 to this task.
+This project uses transfer learning to classify mushroom photographs into 106 species in the MO106 dataset. We compare ways of adapting an ImageNet-pretrained ResNet-18 to this task and evaluate every model on the same held-out test set.
 
-**Baseline.** We freeze the ResNet-18 backbone and train only a new 106-class output layer. This measures how well the features learned from ImageNet distinguish mushroom species.
+**Baseline.** We freeze the ResNet-18 backbone and train only a new 106-class output layer (about 54K parameters). This measures how well the features learned from ImageNet distinguish mushroom species.
 
-**Fine-tuning.** We plan to fine-tune the pretrained backbone together with the output layer so the model can learn features specific to mushrooms. We will compare both models on the same held-out test set using accuracy and macro-F1 to evaluate whether fine-tuning improves classification.
+**Fine-tuning.** We fine-tune the whole network (11.2M parameters) with warmup and cosine learning-rate decay, a short learning-rate search, label smoothing and mixed precision. A second round raises the input size from 224 to 320 px and adds flip test-time augmentation.
+
+| Test set (4,365 images) | Frozen baseline | Fine-tuned 224 | Fine-tuned 320 + TTA (final) |
+| --- | --- | --- | --- |
+| Accuracy | 0.593 | 0.797 | 0.844 |
+| Top-5 accuracy | 0.863 | 0.940 | 0.957 |
+| Macro-F1 | 0.584 | 0.785 | 0.835 |
+
+Details are in the results sections below.
 
 > This is an image-classification project, not a mushroom safety tool. A predicted species or confidence score must not be used to decide whether a mushroom is safe to eat.
 
@@ -29,8 +37,10 @@ data/
   splits/       # generated stratified CSV manifests
 checkpoints/    # generated model checkpoint; not committed to Git
 demo/
-  demo.py
-results/        # generated metrics and demo predictions
+  demo.py       # command-line demo
+  demo.ipynb    # Colab notebook version of the demo
+  images/       # sample input images
+results/        # metrics, comparison tables, figures and demo predictions
 ```
 
 ## Dataset
@@ -57,8 +67,10 @@ source .venv/bin/activate       # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip
 # NVIDIA GPU (required for RTX 50-series such as the RTX 5070: CUDA 12.8+ build)
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# CPU only (enough for the demo):
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+python -c "import torch; print(torch.__version__, 'CUDA available:', torch.cuda.is_available())"
 ```
 
 The first training run downloads the standard ImageNet ResNet-18 initialization from TorchVision. Training can run on CPU, but a CUDA-enabled GPU is recommended for speed.
@@ -184,43 +196,59 @@ Kiss and Czúni, who built MO106, report 78% accuracy for EfficientNet-B0 at 224
 
 ## Demo
 
-[Open the demo in Google Colab](https://colab.research.google.com/github/beiwei251/mushroom-resnet18-baseline/blob/main/demo/demo.ipynb). In Colab, run the cells in order; they download the code and checkpoint and save the predictions as a CSV. A Google account and an internet connection may be needed.
+The demo loads a trained checkpoint, predicts the sample images in `demo/images/`, prints the top five species for each image and writes the predictions to `results/demo_predictions.csv`. It does not retrain the model and runs on CPU in a few seconds.
 
-Download the trained baseline checkpoint from the link below and save it as `checkpoints/resnet18_frozen_best.pth`. The demo does not retrain the model. The included `demo/images/mushroom_photo.jpg` is a user-provided photograph with no verified species label. Its predictions are model estimates, not verified identification.
-
-```bash
-python -m demo.demo --image demo/images/mushroom_photo.jpg \
-  --checkpoint checkpoints/resnet18_frozen_best.pth
-```
-
-To classify every supported image in a folder:
+1. Complete the setup above.
+2. Download the final model ([release v2.1.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.1.0/resnet18_finetune_320_best.pth)) and save it as `checkpoints/resnet18_finetune_320_best.pth`. See [Trained model](#trained-model) for the other checkpoints.
+3. From the repository root, run:
 
 ```bash
-python -m demo.demo --image demo/images \
-  --checkpoint checkpoints/resnet18_frozen_best.pth
+python -m demo.demo --image demo/images
 ```
+
+Use `--image path/to/photo.jpg` for a single image, `--checkpoint` to choose another checkpoint and `--cpu` to force CPU. The demo is run as a module (`python -m demo.demo`) so it can import the code in `src/`.
+
+You can also [open the demo in Google Colab](https://colab.research.google.com/github/beiwei251/mushroom-resnet18-baseline/blob/main/demo/demo.ipynb) and run the cells in order; they download the code and the final checkpoint and save the predictions as a CSV.
+
+The included `demo/images/mushroom_photo.jpg` is a user-provided photograph with no verified species label, and `synthetic_mushroom.png` is a synthetic illustration. Predictions are model estimates, not verified identification.
 
 ### Expected output
 
-The command prints the top five predicted labels and their model probabilities, for example:
+With the final 320 px checkpoint on CPU:
 
 ```text
-mushroom.jpg
-  1. <predicted label>: 42.1%
-  2. <another label>: 18.7%
-  ...
+Unsure threshold: 0.17
+
+mushroom_photo.jpg
+  1. Tricholoma murrillianum: 45.1%
+  2. Amanita phalloides: 8.7%
+  3. Amanita calyptroderma: 7.3%
+  4. Boletus rex-veris: 2.5%
+  5. Amanita velosa: 2.0%
+
+synthetic_mushroom.png
+  Unsure: top-1 confidence 4.9% is below 17.4%. Likely candidates:
+  1. Panaeolus papilionaceus: 4.9%
+  2. Tapinella atrotomentosa: 4.5%
+  3. Psilocybe cubensis: 4.4%
+  4. Entoloma abortivum: 3.7%
+  5. Crucibulum laeve: 3.4%
+
 Saved predictions to results/demo_predictions.csv
+Species predictions are model estimates, not safety or edibility advice.
 ```
 
-The exact labels and probabilities depend on the input image and the trained checkpoint. `results/demo_predictions.csv` contains one row per image and rank.
+The model answers "Unsure" when its top probability is below the threshold stored in the checkpoint, as for the synthetic image above. Probabilities can differ slightly on GPU. `results/demo_predictions.csv` has one row per image and rank (`image`, `rank`, `class_name`, `probability`).
 
 ## Trained model
+
+**Final model (recommended):** the fine-tuned 320 px checkpoint below, used by the demo by default.
 
 **Frozen baseline:** [Download the trained checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v1.0.0/resnet18_frozen_best.pth) (42.92 MB). Save it to `checkpoints/resnet18_frozen_best.pth`.
 
 **Fine-tuned model:** [Download the fine-tuned checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.0.0/resnet18_finetune_best.pth) (42.92 MB, [release v2.0.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/tag/v2.0.0)). Save it to `checkpoints/resnet18_finetune_best.pth` and pass it to the demo with `--checkpoint`. It also stores the "Unsure" threshold, so the demo prints "Unsure" for low-confidence photos.
 
-**Fine-tuned model, 320 px:** [Download the 320 px checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.1.0/resnet18_finetune_320_best.pth) (42.92 MB, [release v2.1.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/tag/v2.1.0)). Save it to `checkpoints/resnet18_finetune_320_best.pth`. The demo reads the input size from the checkpoint. The stored Unsure threshold (0.174) is the one chosen without TTA, and the demo does not use TTA.
+**Fine-tuned model, 320 px:** [Download the 320 px checkpoint](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/download/v2.1.0/resnet18_finetune_320_best.pth) (42.92 MB, [release v2.1.0](https://github.com/beiwei251/mushroom-resnet18-baseline/releases/tag/v2.1.0)). Save it to `checkpoints/resnet18_finetune_320_best.pth` (the demo default). The demo reads the input size from the checkpoint. The stored Unsure threshold (0.174) is the one chosen without TTA, and the demo does not use TTA.
 
 The checkpoint contains the model weights, ordered class labels, input size, training mode, and selected validation score. Load it with the supplied demo rather than constructing the network manually.
 
